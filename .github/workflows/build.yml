@@ -26,14 +26,45 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compilar Linux
+      - name: Compilar Linux e gerar instalador .deb
         run: |
           sudo apt-get update
           sudo apt-get install -y python3-tk python3-venv
           python3 -m venv .venv
           .venv/bin/pip install pyinstaller
-          .venv/bin/pyinstaller --onefile --windowed --name CEP-Linux ciclo_estudos.py
+          .venv/bin/pyinstaller --onefile --windowed --name cep ciclo_estudos.py
+
+          # Monta o pacote instalador .deb
+          mkdir -p pkg/DEBIAN pkg/usr/bin pkg/usr/share/applications
+          cp dist/cep pkg/usr/bin/cep
+          chmod 755 pkg/usr/bin/cep
+
+          cat << 'CTRL' > pkg/DEBIAN/control
+          Package: cep-estudos
+          Version: 1.0.0
+          Section: education
+          Priority: optional
+          Architecture: amd64
+          Maintainer: Luccas Torres <luccas@localhost>
+          Description: CEP - Ciclo de Estudos (Controle, Timer e Estatisticas)
+          CTRL
+          sed -i 's/^          //' pkg/DEBIAN/control
+
+          cat << 'DESK' > pkg/usr/share/applications/cep-estudos.desktop
+          [Desktop Entry]
+          Name=CEP — Ciclo de Estudos
+          Comment=Controle e Progresso de Ciclos de Estudos
+          Keywords=cep;ciclo;estudos;pomodoro;
+          Exec=/usr/bin/cep
+          Icon=accessories-clock
+          Terminal=false
+          Type=Application
+          Categories=Education;Utility;
+          DESK
+          sed -i 's/^          //' pkg/usr/share/applications/cep-estudos.desktop
+
+          dpkg-deb --build pkg dist/CEP-Ubuntu.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: CEP-Linux
-          path: dist/CEP-Linux
+          name: CEP-Linux-DEB
+          path: dist/CEP-Ubuntu.deb
